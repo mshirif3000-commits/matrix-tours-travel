@@ -169,3 +169,48 @@ button:disabled {
   margin: -0.5rem 0 0;
   color: var(--muted);
 }
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.gallery video {
+  width: 100%;
+  max-height: 34rem;
+  border-radius: 0.5rem;
+  background: #000;
+}
+
+h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.saved {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.saved span {
+  flex: 1;
+  color: var(--muted);
+}
+
+.quiet {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--error);
+  background: none;
+  color: var(--error);
+}

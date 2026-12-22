@@ -22,8 +22,12 @@ visitors can't spend your credits.
 ## Good to know
 
 - The tours in `src/lib/tours.ts` are samples. Replace them with the real ones.
-- Runway's video links expire within 24 to 48 hours. Save the videos you want to keep.
-  The site doesn't store them or show them to visitors yet.
+- Finished videos are saved to `data/videos` and show on their tour page straight away.
+  Staff can remove them from the same page. Keep the page open until a video finishes, or
+  come back to it in the same browser within a day, so that it gets saved.
+- `data/videos` isn't in git, so back it up. Set `VIDEO_DIR` to keep videos elsewhere.
+- Saving to disk needs a host with a permanent disk. Hosts such as Vercel don't have one;
+  to use one of those, change `src/lib/video-store.ts` to use cloud storage.
 - Drafts use Runway's Gen-4 Turbo model and finals use Gen-4.5. Models, shapes, lengths and
   credit prices are in `src/lib/video-options.ts`.
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   DURATIONS,
@@ -27,7 +28,15 @@ async function readJson(response: Response) {
   return body;
 }
 
-export function VideoStudio(props: { slug: string; name: string; initialPrompt: string }) {
+type Props = {
+  slug: string;
+  name: string;
+  initialPrompt: string;
+  videos: { id: string; url: string; savedOn: string }[];
+};
+
+export function VideoStudio(props: Props) {
+  const router = useRouter();
   const taskKey = `video-task:${props.slug}`;
   const [state, setState] = useState<State>({ step: 'idle' });
   const [preview, setPreview] = useState<string>();
@@ -46,13 +55,17 @@ export function VideoStudio(props: { slug: string; name: string; initialPrompt: 
       try {
         for (;;) {
           const result = await readJson(
-            await fetch(`/api/videos/${id}`, {
+            await fetch(`/api/videos/${id}?tour=${props.slug}`, {
               headers: { 'x-studio-password': encodeURIComponent(studioPassword) },
               signal: controller.signal,
             }),
           );
           if (controller.signal.aborted) return;
-          if (result.status === 'done') return setState({ step: 'done', url: result.url });
+          if (result.status === 'done') {
+            localStorage.removeItem(taskKey);
+            setState({ step: 'done', url: result.url });
+            return router.refresh();
+          }
           if (result.status === 'failed') {
             localStorage.removeItem(taskKey);
             return setState({ step: 'error', message: result.error });
@@ -63,10 +76,10 @@ export function VideoStudio(props: { slug: string; name: string; initialPrompt: 
         setState({ step: 'error', message: (error as Error).message, canResume: true });
       }
     },
-    [taskKey],
+    [taskKey, props.slug, router],
   );
 
-  // After a reload, pick up the last video for this tour.
+  // After a reload, pick up a video that was still being made for this tour.
   useEffect(() => {
     const savedPassword = sessionStorage.getItem(PASSWORD_KEY) ?? '';
     const id = localStorage.getItem(taskKey);
@@ -107,6 +120,22 @@ export function VideoStudio(props: { slug: string; name: string; initialPrompt: 
   function resume() {
     const id = localStorage.getItem(taskKey);
     if (id) void follow(id, password);
+  }
+
+  async function remove(id: string, url: string) {
+    if (!confirm('Remove this video from the page and delete it? This cannot be undone.')) return;
+    try {
+      await readJson(
+        await fetch(`/api/videos/${id}?tour=${props.slug}`, {
+          method: 'DELETE',
+          headers: { 'x-studio-password': encodeURIComponent(password) },
+        }),
+      );
+      setState((now) => (now.step === 'done' && now.url === url ? { step: 'idle' } : now));
+      router.refresh();
+    } catch (error) {
+      alert((error as Error).message);
+    }
   }
 
   const busy = state.step === 'uploading' || state.step === 'working';
@@ -201,10 +230,10 @@ export function VideoStudio(props: { slug: string; name: string; initialPrompt: 
           <>
             <video src={state.url} controls autoPlay muted loop playsInline />
             <p>
-              <a href={state.url} target="_blank" rel="noreferrer">
-                Open the video to save it
+              Saved, and now showing on this page.{' '}
+              <a href={state.url} download={`${props.slug}.mp4`}>
+                Download
               </a>
-              . This link expires within a day or two.
             </p>
           </>
         ) : (
@@ -229,6 +258,29 @@ export function VideoStudio(props: { slug: string; name: string; initialPrompt: 
                 )}
               </p>
             )}
+          </>
+        )}
+        {props.videos.length > 0 && (
+          <>
+            <h3>Videos on this page</h3>
+            <ul className="saved">
+              {props.videos.map(({ id, url, savedOn }, index) => (
+                <li key={id}>
+                  <a href={url} target="_blank">
+                    Video {index + 1}
+                  </a>
+                  <span>{savedOn}</span>
+                  <button
+                    type="button"
+                    className="quiet"
+                    aria-label={`Remove video ${index + 1}`}
+                    onClick={() => void remove(id, url)}
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
           </>
         )}
       </div>
